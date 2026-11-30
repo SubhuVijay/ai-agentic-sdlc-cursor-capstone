@@ -6,8 +6,8 @@ alwaysApply: false
 
 # Implementation
 
-- Implement only the task the user approved in `.cursor/artifacts/planner/impl-plan.md`.
-- Match behavior to `.cursor/artifacts/requirements-agent/requirements.md` and the decisions in `.cursor/artifacts/design-reviewer/design-review.md`.
+- Implement only the task the user approved in `artifacts/planner/impl-plan.md`.
+- Match behavior to `artifacts/requirements-agent/requirements.md` and the decisions in `artifacts/design-reviewer/design-review.md`.
 - Name functions for the fact they collect or the failure they handle.
 - Share duplicated logic. Do not copy the same check into a second function.
 - Cover the happy path and the missing-field / `Not Found` case for the task you touch.

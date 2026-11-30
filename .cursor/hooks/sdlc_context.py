@@ -1,16 +1,43 @@
 #!/usr/bin/env python3
-"""sessionStart hook: report which Agentic SDLC artifacts exist."""
+"""sessionStart hook: report which Agentic SDLC artifacts exist and the active run."""
 
+import importlib.util
 import json
 import sys
 from pathlib import Path
 
 GATES = (
-    (".cursor/artifacts/requirements-agent/requirements.md", "Step 1 — Requirements"),
-    (".cursor/artifacts/architect/architecture.md", "Step 2 — Architecture"),
-    (".cursor/artifacts/design-reviewer/design-review.md", "Step 3 — Design review"),
-    (".cursor/artifacts/planner/impl-plan.md", "Step 4 — Implementation plan"),
+    ("artifacts/requirements-agent/requirements.md", "Step 1 — Requirements"),
+    ("artifacts/architect/architecture.md", "Step 2 — Architecture"),
+    ("artifacts/design-reviewer/design-review.md", "Step 3 — Design review"),
+    ("artifacts/planner/impl-plan.md", "Step 4 — Implementation plan"),
 )
+RUN_LOG_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "sdlc_run.py"
+
+
+def load_run_log():
+    spec = importlib.util.spec_from_file_location("sdlc_run", RUN_LOG_SCRIPT)
+    if spec is None or spec.loader is None:
+        raise ImportError(RUN_LOG_SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def run_status(root: Path) -> str:
+    try:
+        run_log = load_run_log()
+        path = run_log.active_run(root)
+        if path is None:
+            return (
+                "Run log: no active run. The first SDLC sub-agent creates "
+                "runs/run-<YYYYMMDD-HHMMSS>.json."
+            )
+        state = run_log.load_run(path)["state"]
+    except Exception:
+        return "Run log: Not Found (python scripts/sdlc_run.py report)."
+    step = state.get("current_step") or "none yet"
+    return f"Run log: runs/{path.name} is active, current step {step}."
 
 
 def gate_report(root: Path) -> str:
@@ -25,7 +52,7 @@ def gate_report(root: Path) -> str:
     if next_step is None:
         lines.append(
             "Planning gates are present. Continue from the approved task in "
-            ".cursor/artifacts/planner/impl-plan.md, then code review, "
+            "artifacts/planner/impl-plan.md, then code review, "
             "verification, and the pull request."
         )
     else:
@@ -39,10 +66,12 @@ def gate_report(root: Path) -> str:
         "Story loader: python scripts/load_user_story.py "
         "(Jira, Confluence, Word, or file, set in config/jira.local.json)."
     )
-    lines.append("Artifacts: .cursor/artifacts/<sub-agent>/, never the repository root.")
-    lines.append("Procedure: .cursor/skills/agentic-sdlc/SKILL.md.")
+    lines.append("Artifacts: artifacts/<sub-agent>/ at the repository root.")
+    lines.append(run_status(root))
+    lines.append("Step procedures: .cursor/skills/agentic-sdlc/SKILL.md.")
     lines.append(
-        "Orchestrator: the parent agent delegates one step, then waits for approval."
+        "Orchestrator: the parent agent delegates one step, then waits for approval "
+        "(.cursor/rules/orchestrator.mdc)."
     )
     lines.append("Sub-agents: .cursor/agents/.")
     return "\n".join(lines)

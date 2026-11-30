@@ -18,9 +18,11 @@ class GateReportTests(unittest.TestCase):
         self.assertIn("Next gate: Step 1 — Requirements", report)
         self.assertIn("docs/user-story.md", report)
         self.assertIn("Orchestrator:", report)
+        self.assertIn(".cursor/rules/orchestrator.mdc", report)
         self.assertIn(".cursor/agents/", report)
         self.assertIn("scripts/load_user_story.py", report)
-        self.assertIn(".cursor/artifacts/", report)
+        self.assertIn("artifacts/<sub-agent>/", report)
+        self.assertIn("Run log: no active run", report)
 
     def test_root_level_artifact_does_not_pass_the_gate(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -29,10 +31,19 @@ class GateReportTests(unittest.TestCase):
             report = sdlc_context.gate_report(root)
         self.assertIn("Step 1 — Requirements: missing", report)
 
+    def test_artifact_under_dot_cursor_does_not_pass_the_gate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            legacy = root / ".cursor/artifacts/requirements-agent/requirements.md"
+            legacy.parent.mkdir(parents=True)
+            legacy.write_text("# Requirements\n", encoding="utf-8")
+            report = sdlc_context.gate_report(root)
+        self.assertIn("Step 1 — Requirements: missing", report)
+
     def test_next_gate_is_the_first_missing_artifact(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            requirements = root / ".cursor/artifacts/requirements-agent/requirements.md"
+            requirements = root / "artifacts/requirements-agent/requirements.md"
             requirements.parent.mkdir(parents=True)
             requirements.write_text("# Requirements\n", encoding="utf-8")
             report = sdlc_context.gate_report(root)
@@ -43,10 +54,10 @@ class GateReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for name in (
-                ".cursor/artifacts/requirements-agent/requirements.md",
-                ".cursor/artifacts/architect/architecture.md",
-                ".cursor/artifacts/design-reviewer/design-review.md",
-                ".cursor/artifacts/planner/impl-plan.md",
+                "artifacts/requirements-agent/requirements.md",
+                "artifacts/architect/architecture.md",
+                "artifacts/design-reviewer/design-review.md",
+                "artifacts/planner/impl-plan.md",
             ):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -56,6 +67,14 @@ class GateReportTests(unittest.TestCase):
             report = sdlc_context.gate_report(root)
         self.assertIn("Planning gates are present", report)
         self.assertIn("Story input: present", report)
+
+    def test_active_run_is_reported(self):
+        run_log = sdlc_context.load_run_log()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = run_log.start_run(root, "HOLD-21")
+            report = sdlc_context.gate_report(root)
+        self.assertIn(f"Run log: runs/{path.name} is active", report)
 
     def test_cli_emits_additional_context(self):
         script = ROOT / ".cursor" / "hooks" / "sdlc_context.py"

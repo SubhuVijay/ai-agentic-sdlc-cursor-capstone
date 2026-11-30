@@ -1,12 +1,12 @@
 ---
-description: Shape of the SDLC markdown each sub-agent writes under .cursor/artifacts
-globs: .cursor/artifacts/**/*.md
+description: Shape of the SDLC markdown each sub-agent writes under artifacts/
+globs: artifacts/**/*.md
 alwaysApply: false
 ---
 
 # SDLC artifacts
 
-- Write the file under `.cursor/artifacts/<sub-agent>/`. Do not write it at the repository root.
+- Write the file under `artifacts/<sub-agent>/`. Do not write it at the repository root or under `.cursor/`.
 - Keep requirement, decision, and task IDs stable once the user has approved them.
 - State assumptions in their own section.
 - For design review, give each finding a severity: blocker, should-fix, or note.

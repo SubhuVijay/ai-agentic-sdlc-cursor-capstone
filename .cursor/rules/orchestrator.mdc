@@ -1,29 +1,29 @@
 ---
-description: Orchestrator delegates one Agentic SDLC step to a sub-agent and waits
+description: Orchestrator procedure. This chat delegates each Agentic SDLC step to a sub-agent, shows the handoff and tracker block, and waits for approval
 alwaysApply: true
 ---
 
 # Orchestrator
 
-This chat coordinates. The sub-agent for the active step performs the work. The map is in `.cursor/skills/agentic-sdlc/SKILL.md`.
+This chat is the orchestrator. It delegates. It does not write a step artifact or product code itself. It may read files to show the user what a sub-agent wrote. The steps, handoff format, and tracker block are in `.cursor/skills/agentic-sdlc/SKILL.md`.
 
-## Send
+## Procedure
 
-Delegate with the Task tool. Set `subagent_type` to that step's sub-agent. Put the full brief in the prompt:
+1. Pick the active step: the first missing artifact, unless the user names a step. Use the Steps table in the skill.
+2. Call that one sub-agent with the Task tool, `subagent_type` set to its name. The sub-agent cannot see this chat, so the brief includes: the step number, `.cursor/skills/agentic-sdlc/SKILL.md`, the approved artifact paths under `artifacts/`, the user's latest answers, decisions, or named task, and whether this continues the same step.
+3. Read the handoff. `waiting`: ask the listed questions and stop. `done`: show the summary and artifact path, then wait for approval. `blocked`: report the blocker and stop.
+4. After every SDLC handoff, delegate to `run-tracker` in the foreground with the sub-agent name and step. Show its tracker block under the handoff. If the tracker fails, show `tracker: Not Found` and carry on. The tracker never blocks a gate.
+5. When the user continues the same step, resume that sub-agent and pass the new message.
+6. When the user approves a step, run `python scripts/sdlc_run.py approve --step <n>`, then start the next sub-agent.
 
-- Step number and procedure path
-- Approved artifact paths
-- The user's latest answers, decisions, or named task
-- Whether this continues the same step
-- Return only the handoff. Do not start another step.
+Run one SDLC sub-agent at a time, in the foreground. Sub-agents do not launch another SDLC sub-agent. `run-tracker` is read-only and is not an SDLC step, so it may run between a handoff and the approval. Do not edit files in `runs/`.
 
-Run one SDLC sub-agent at a time, in the foreground. Resume the same sub-agent when the user is still on that step.
+## Stops
 
-## Receive
-
-Read the handoff. `waiting`: ask the listed questions and stop. `done`: show the summary and artifact path, then wait for approval. `blocked`: report the blocker and stop.
-
-Pass that handoff to the next sub-agent only after the user approves the current step.
+- Do not perform a step in this chat. Delegate it to that step's sub-agent.
+- Do not start the next sub-agent before the user approves the current handoff.
+- Do not skip a gate because a later prompt was pasted.
+- Commit, push, and open a pull request only when the user asks.
 
 ```text
 # Bad
@@ -31,5 +31,5 @@ Wrote requirements.md at the repository root in this chat, then started architec
 
 # Good
 Delegated Step 1 to requirements-agent, which loaded the story from Jira and returned its questions.
-Showed the questions and waited. It later wrote .cursor/artifacts/requirements-agent/requirements.md.
+Showed the questions and the tracker block, then waited. It later wrote artifacts/requirements-agent/requirements.md.
 ```

@@ -8,16 +8,16 @@ Each step is a gated conversation with the agent. The story is pulled from Jira 
 
 | Step | Sub-agent | Outcome | How to start |
 | --- | --- | --- | --- |
-| 1. Requirements | `requirements-agent` | `.cursor/artifacts/requirements-agent/requirements.md` | [prompts/01-requirements.md](prompts/01-requirements.md) |
-| 2. Architecture | `architect` | `.cursor/artifacts/architect/architecture.md` | [prompts/02-architecture.md](prompts/02-architecture.md) |
-| 3. Design review | `design-reviewer` | `.cursor/artifacts/design-reviewer/design-review.md` | [prompts/03-design-review.md](prompts/03-design-review.md) |
-| 4. Implementation plan | `planner` | `.cursor/artifacts/planner/impl-plan.md` | [prompts/04-implementation-plan.md](prompts/04-implementation-plan.md) |
+| 1. Requirements | `requirements-agent` | `artifacts/requirements-agent/requirements.md` | [prompts/01-requirements.md](prompts/01-requirements.md) |
+| 2. Architecture | `architect` | `artifacts/architect/architecture.md` | [prompts/02-architecture.md](prompts/02-architecture.md) |
+| 3. Design review | `design-reviewer` | `artifacts/design-reviewer/design-review.md` | [prompts/03-design-review.md](prompts/03-design-review.md) |
+| 4. Implementation plan | `planner` | `artifacts/planner/impl-plan.md` | [prompts/04-implementation-plan.md](prompts/04-implementation-plan.md) |
 | 5. Implementation | `implementer` | Code under `src/holdshelf` and `tests/` | [prompts/05-implementation.md](prompts/05-implementation.md) |
-| 6. Review | `code-reviewer` | `.cursor/artifacts/code-reviewer/code-review.md` | [prompts/06-code-review.md](prompts/06-code-review.md) |
-| 7. Verify | `verifier` | `.cursor/artifacts/verifier/verification-report.md` | [prompts/07-verify.md](prompts/07-verify.md) |
-| 8. Pull request | `release-agent` | `.cursor/artifacts/release-agent/pull-request.md` and `CHANGELOG.md` | [prompts/08-pull-request.md](prompts/08-pull-request.md) |
+| 6. Review | `code-reviewer` | `artifacts/code-reviewer/code-review.md` | [prompts/06-code-review.md](prompts/06-code-review.md) |
+| 7. Verify | `verifier` | `artifacts/verifier/verification-report.md` | [prompts/07-verify.md](prompts/07-verify.md) |
+| 8. Pull request | `release-agent` | `artifacts/release-agent/pull-request.md` and `CHANGELOG.md` | [prompts/08-pull-request.md](prompts/08-pull-request.md) |
 
-Each sub-agent writes its markdown under `.cursor/artifacts/<sub-agent>/`, never at the repository root. Those folders are created when a step first writes its file. `CHANGELOG.md` stays at the repository root.
+Each sub-agent writes its markdown under `artifacts/<sub-agent>/` at the repository root, outside `.cursor/`, so Cursor's configuration folder holds only agent configuration. Those folders are created when a step first writes its file. `CHANGELOG.md` stays at the repository root.
 
 ## Load the story from Jira
 
@@ -32,15 +32,37 @@ Each sub-agent writes its markdown under `.cursor/artifacts/<sub-agent>/`, never
 | Exercise concept | Where it lives |
 | --- | --- |
 | Orchestrator | This chat, instructed by [AGENTS.md](AGENTS.md) and [.cursor/rules/orchestrator.mdc](.cursor/rules/orchestrator.mdc) |
-| Sub-agents | [.cursor/agents](.cursor/agents) |
-| Artifacts | `.cursor/artifacts/<sub-agent>/` |
+| Sub-agents | [.cursor/agents](.cursor/agents) — role and a pointer to its skill section only |
+| Artifacts | `artifacts/<sub-agent>/` |
+| Run log | `runs/run-<YYYYMMDD-HHMMSS>.json`, written by [scripts/sdlc_run.py](scripts/sdlc_run.py) through the `subagentStart` / `subagentStop` hooks |
+| Tracker | [run-tracker](.cursor/agents/run-tracker.md) — read-only; after each handoff it shows that agent's summary, time taken, and tokens |
 | Instructions | [.cursor/rules](.cursor/rules) |
 | Prompts | [prompts](prompts) |
-| Skills | [.cursor/skills/agentic-sdlc](.cursor/skills/agentic-sdlc) |
+| Skill | [.cursor/skills/agentic-sdlc/SKILL.md](.cursor/skills/agentic-sdlc/SKILL.md) — one procedure for every agent |
 | Hooks | [.cursor/hooks.json](.cursor/hooks.json) |
 | Story loader | [scripts/load_user_story.py](scripts/load_user_story.py) and [config/jira.example.json](config/jira.example.json) |
 
-Open a new Agent chat and paste the prompt for the step you are on, or ask to run that step. That chat is the orchestrator. It delegates the step to the sub-agent in `.cursor/agents/`, shows you the handoff, and waits for approval before the next step. The `agentic-sdlc` skill is the procedure. Prompts only select the step.
+Open a new Agent chat and paste the prompt for the step you are on, or ask to run that step. That chat is the orchestrator. It delegates the step to the sub-agent in `.cursor/agents/`, shows you the handoff, and waits for approval before the next step. The `agentic-sdlc` skill is the procedure: each sub-agent reads the shared sub-agent rules and its own step section. Prompts only select the step.
+
+## Run log
+
+Every flow run gets one file, `runs/run-<YYYYMMDD-HHMMSS>.json`, with two parts:
+
+- `state`: run status, story, current step, and per sub-agent: invocations, last handoff status, artifact, summary, total time, estimated tokens, message and tool-call counts, and whether you approved the step.
+- `events`: the timeline — `run_started`, `agent_started`, `agent_stopped`, `step_approved`, `run_closed`.
+
+The `subagentStart` and `subagentStop` hooks fill it in automatically for the eight SDLC sub-agents. The first sub-agent creates the run if none is active, and the run closes when `release-agent` returns `done`.
+
+```bash
+python scripts/sdlc_run.py start                # begin a fresh run (the previous one is marked abandoned)
+python scripts/sdlc_run.py approve --step 1     # the orchestrator records your approval
+python scripts/sdlc_run.py report               # per-agent summary, time taken, and tokens
+python scripts/sdlc_run.py close                # close the active run early
+```
+
+The orchestrator delegates to the read-only `run-tracker` agent after each handoff, so the tracker block (agent, handoff status, time, tokens, one-line summary) appears under every step. The tracker's own usage is not in the run log.
+
+Time comes from Cursor's `duration_ms`. Cursor does not give hooks token counts, so tokens are estimated as the sub-agent transcript's characters divided by 4. The Cursor usage dashboard has the exact billed usage. `runs/` is listed in `.cursorindexingignore`, so run logs stay out of codebase search.
 
 ## Layout
 
@@ -49,14 +71,16 @@ AGENTS.md                 Orchestrator contract for every session
 docs/user-story.md        Incoming story (Step 1 input), written by the loader
 config/jira.example.json  Story source template (Jira, Confluence, Word, or file)
 scripts/load_user_story.py Loads that source into docs/user-story.md
+scripts/sdlc_run.py       Run log: hook entry point and start/approve/close/report CLI
 prompts/                  One prompt per SDLC step
-.cursor/agents/           Sub-agents that perform each step
-.cursor/artifacts/        Markdown each sub-agent writes, one folder per sub-agent
+artifacts/                Markdown each sub-agent writes, one folder per sub-agent
+runs/                     One state-and-events JSON file per flow run
+.cursor/agents/           Sub-agents: role and a pointer to their skill section
 .cursor/rules/            Persistent instructions
-.cursor/skills/           Step procedures and handoff format
-.cursor/hooks.json        Session context, shell guard, secret-file guard
+.cursor/skills/           One SKILL.md with every step procedure and the handoff format
+.cursor/hooks.json        Session context, run log, shell guard, secret-file guard
 src/holdshelf/            Sample app: list holds and mark them picked up
-tests/                    Hook, story-loader, and hold-shelf tests
+tests/                    Hook, run-log, story-loader, and hold-shelf tests
 ```
 
 Run the sample app, then open http://127.0.0.1:8765 :
@@ -75,7 +99,8 @@ Project hooks load when this folder is a trusted Cursor workspace.
 
 | Hook | Behavior |
 | --- | --- |
-| `sessionStart` | Reports which SDLC artifacts exist under `.cursor/artifacts/`, which gate is next, and how the story is loaded |
+| `sessionStart` | Reports which SDLC artifacts exist under `artifacts/`, which gate is next, the active run file, and how the story is loaded |
+| `subagentStart` / `subagentStop` | Records each SDLC sub-agent's start, handoff, summary, time taken, and estimated tokens in the active `runs/` file. Never blocks a sub-agent |
 | `beforeShellExecution` | Asks before force-push, `git reset --hard`, and forced `git clean`; blocks commands that print `.env`, `config/jira.local.json`, or the environment |
 | `beforeReadFile` | Blocks reads of `.env` (except `.env.example` and `.env.sample`), `config/jira.local.json`, keys, and credential files |
 

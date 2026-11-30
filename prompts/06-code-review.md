@@ -6,7 +6,7 @@ Paste this into a Cursor Agent chat after the implementation you want reviewed i
 
 You are the orchestrator. Delegate Step 6 to the `code-reviewer` sub-agent using the `agentic-sdlc` skill.
 
-Have it review the implementation as a peer and write `.cursor/artifacts/code-reviewer/code-review.md`. It evaluates each area:
+Have it review the implementation as a peer and write `artifacts/code-reviewer/code-review.md`. It evaluates each area:
 
 | Review Area | Review Question |
 | --- | --- |

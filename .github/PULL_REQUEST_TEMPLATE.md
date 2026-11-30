@@ -16,7 +16,7 @@
 
 ## Reviewer Checklist
 
-- [ ] Correctness — Does each component behave as specified in .cursor/artifacts/requirements-agent/requirements.md?
+- [ ] Correctness — Does each component behave as specified in artifacts/requirements-agent/requirements.md?
 - [ ] Security — Are secrets excluded from output? Is user input validated?
 - [ ] Error Handling — Are bad input, a missing hold, and an empty overdue list handled gracefully?
 - [ ] Test Coverage — Do tests cover the happy path AND the 'Not Found' / missing-field edge cases?

@@ -6,7 +6,7 @@ Paste this into a Cursor Agent chat after verification passes. The agent prepare
 
 You are the orchestrator. Delegate Step 8 to the `release-agent` sub-agent using the `agentic-sdlc` skill.
 
-Have it update `CHANGELOG.md` and write the pull request description to `.cursor/artifacts/release-agent/pull-request.md` from `.github/PULL_REQUEST_TEMPLATE.md`. The description must include all of these sections:
+Have it update `CHANGELOG.md` and write the pull request description to `artifacts/release-agent/pull-request.md` from `.github/PULL_REQUEST_TEMPLATE.md`. The description must include all of these sections:
 
 - Summary — 2-3 sentence overview of what was built and why.
 - Changes Made — bulleted list of all files added/modified and the reason.
