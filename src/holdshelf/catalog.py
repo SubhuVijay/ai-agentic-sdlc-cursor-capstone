@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
+
+NOT_FOUND = "Not Found"
 
 
 @dataclass
@@ -10,7 +13,7 @@ class Hold:
     id: str
     title: str
     patron: str
-    ready_since: str
+    ready_since: str | None
     status: str
     phone: str | None = None
 
@@ -41,6 +44,51 @@ class Catalog:
             return "already", self.to_dict(hold)
         hold.status = "picked-up"
         return "ok", self.to_dict(hold)
+
+    def list_overdue_holds(self, window_days: int, today: date | None = None) -> list[dict]:
+        """Return ready holds that waited strictly longer than window_days.
+
+        A hold with a missing, blank, or unparseable readySince is left out.
+        """
+        current_today = date.today() if today is None else today
+        overdue = []
+        for hold in self._holds.values():
+            if hold.status != "ready":
+                continue
+            ready_date = self._parse_ready_since(hold.ready_since)
+            if ready_date is None:
+                continue
+            days_waiting = (current_today - ready_date).days
+            if days_waiting > window_days:
+                overdue.append(self.to_overdue_dict(hold, days_waiting))
+        overdue.sort(key=lambda item: (-item["daysWaiting"], item["id"]))
+        return overdue
+
+    @staticmethod
+    def _parse_ready_since(value: object) -> date | None:
+        if not isinstance(value, str) or not value.strip():
+            return None
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            return None
+
+    @staticmethod
+    def _text_or_not_found(value: str | None) -> str:
+        if value is None or not value.strip():
+            return NOT_FOUND
+        return value
+
+    @classmethod
+    def to_overdue_dict(cls, hold: Hold, days_waiting: int) -> dict:
+        return {
+            "id": hold.id,
+            "title": cls._text_or_not_found(hold.title),
+            "patron": cls._text_or_not_found(hold.patron),
+            "readySince": hold.ready_since,
+            "phone": cls._text_or_not_found(hold.phone),
+            "daysWaiting": days_waiting,
+        }
 
     @staticmethod
     def to_dict(hold: Hold) -> dict:

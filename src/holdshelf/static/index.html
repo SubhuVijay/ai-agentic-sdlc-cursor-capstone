@@ -15,39 +15,99 @@
     button { font: inherit; padding: 0.3rem 0.7rem; }
     .error { background: #fef2f2; color: #991b1b; padding: 0.7rem 0.8rem; }
     .empty { color: #57534e; }
+    .view-controls { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 1rem 0; }
+    .view-controls input { font: inherit; width: 5rem; padding: 0.25rem 0.4rem; }
+    h2 { font-size: 1.2rem; margin: 0.8rem 0 0.4rem; }
+    [hidden] { display: none; }
   </style>
 </head>
 <body>
   <h1>Hold shelf</h1>
   <p class="lead">Lane Street Library. Books waiting for patrons to collect.</p>
+  <div class="view-controls">
+    <button type="button" id="show-all">All holds</button>
+    <label for="window-days">Waited more than (days)</label>
+    <input id="window-days" type="number" min="1" max="365" step="1" value="7">
+    <button type="button" id="show-overdue">Show long-waiting holds</button>
+  </div>
   <div id="message" role="status"></div>
-  <table>
-    <thead>
-      <tr>
-        <th>Hold</th>
-        <th>Title</th>
-        <th>Patron</th>
-        <th>Ready since</th>
-        <th>Status</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody id="holds"></tbody>
-  </table>
+  <section id="all-view">
+    <table>
+      <thead>
+        <tr>
+          <th>Hold</th>
+          <th>Title</th>
+          <th>Patron</th>
+          <th>Ready since</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="holds"></tbody>
+    </table>
+  </section>
+  <section id="overdue-view" hidden>
+    <h2 id="overdue-heading"></h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Hold</th>
+          <th>Title</th>
+          <th>Patron</th>
+          <th>Ready since</th>
+          <th>Days waiting</th>
+          <th>Phone</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="overdue-holds"></tbody>
+    </table>
+  </section>
 
   <script>
     const message = document.getElementById("message");
     const body = document.getElementById("holds");
+    const overdueBody = document.getElementById("overdue-holds");
+    const overdueHeading = document.getElementById("overdue-heading");
+    const allView = document.getElementById("all-view");
+    const overdueView = document.getElementById("overdue-view");
+    const windowInput = document.getElementById("window-days");
+
+    let activeView = "all";
+    let lastLoadedWindow = null;
+    let requestCounter = 0;
 
     function showError(text) {
       message.className = "error";
       message.textContent = text;
     }
 
-    async function loadHolds() {
+    function clearMessage() {
       message.className = "";
       message.textContent = "";
+    }
+
+    function showView(view) {
+      activeView = view;
+      allView.hidden = view !== "all";
+      overdueView.hidden = view !== "overdue";
+    }
+
+    function textOrNotFound(value) {
+      if (value === null || value === undefined || String(value).trim() === "") {
+        return "Not Found";
+      }
+      return value;
+    }
+
+    async function loadHolds() {
+      const requestId = ++requestCounter;
+      clearMessage();
+      showView("all");
       const health = await fetch("/api/health");
+      if (requestId !== requestCounter) {
+        return;
+      }
       if (!health.ok) {
         showError("API unreachable");
         body.replaceChildren();
@@ -55,11 +115,86 @@
       }
       const response = await fetch("/api/holds");
       const payload = await response.json();
+      if (requestId !== requestCounter) {
+        return;
+      }
       if (!response.ok) {
         showError(payload.error || "Could not load holds.");
         return;
       }
       render(payload.holds || []);
+    }
+
+    function clearOverdueView() {
+      overdueHeading.textContent = "";
+      overdueBody.replaceChildren();
+    }
+
+    async function loadOverdue(rawWindow) {
+      const requestId = ++requestCounter;
+      clearMessage();
+      showView("overdue");
+      const response = await fetch("/api/holds/overdue?window=" + encodeURIComponent(rawWindow));
+      const payload = await response.json();
+      if (requestId !== requestCounter) {
+        return;
+      }
+      if (!response.ok) {
+        clearOverdueView();
+        showError(payload.error || "Could not load long-waiting holds.");
+        return;
+      }
+      lastLoadedWindow = payload.windowDays;
+      renderOverdue(payload.windowDays, payload.holds || []);
+    }
+
+    function renderOverdue(windowDays, holds) {
+      overdueBody.replaceChildren();
+      overdueHeading.textContent = "Holds waiting more than " + windowDays + " days";
+      if (holds.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 7;
+        cell.className = "empty";
+        cell.textContent = "No holds have waited more than " + windowDays + " days.";
+        row.append(cell);
+        overdueBody.append(row);
+        return;
+      }
+      for (const hold of holds) {
+        const row = document.createElement("tr");
+        const values = [
+          hold.id,
+          textOrNotFound(hold.title),
+          textOrNotFound(hold.patron),
+          hold.readySince,
+          hold.daysWaiting,
+          textOrNotFound(hold.phone),
+        ];
+        for (const value of values) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        }
+        const action = document.createElement("td");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Mark picked up";
+        button.addEventListener("click", () => pickup(hold.id, button));
+        action.append(button);
+        row.append(action);
+        overdueBody.append(row);
+      }
+    }
+
+    function refreshActiveView() {
+      if (activeView === "overdue") {
+        if (lastLoadedWindow === null) {
+          return Promise.resolve();
+        }
+        return loadOverdue(lastLoadedWindow);
+      }
+      return loadHolds();
     }
 
     function render(holds) {
@@ -99,12 +234,25 @@
       const response = await fetch("/api/holds/" + encodeURIComponent(id) + "/pickup", { method: "POST" });
       const payload = await response.json();
       if (!response.ok) {
-        showError(payload.error || "Pickup failed.");
+        const text = payload.error || "Pickup failed.";
+        if (response.status === 404 || response.status === 409) {
+          await refreshActiveView();
+          showError(text);
+          return;
+        }
+        showError(text);
         button.disabled = false;
         return;
       }
-      await loadHolds();
+      await refreshActiveView();
     }
+
+    document.getElementById("show-all").addEventListener("click", () => {
+      loadHolds().catch(() => showError("API unreachable"));
+    });
+    document.getElementById("show-overdue").addEventListener("click", () => {
+      loadOverdue(windowInput.value).catch(() => showError("API unreachable"));
+    });
 
     loadHolds().catch(() => showError("API unreachable"));
   </script>
