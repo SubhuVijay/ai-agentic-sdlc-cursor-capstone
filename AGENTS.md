@@ -13,7 +13,7 @@ Each sub-agent writes its markdown in its own folder under `artifacts/` at the r
 5. Implement only the task the user approved. Extend `src/holdshelf`. Tests go in `tests/`.
 6. Write `artifacts/code-reviewer/code-review.md` using the review checklist in the skill.
 7. Run tests and check the hold shelf against the requirements. Write `artifacts/verifier/verification-report.md`.
-8. When asked, update `CHANGELOG.md`, write `artifacts/release-agent/pull-request.md`, and open a pull request whose description has Summary, Changes Made, Test Evidence, Known Limitations, and Reviewer Checklist.
+8. When asked, update `CHANGELOG.md`, write `artifacts/release-agent/pull-request.md`, and open a pull request whose description has Summary, Changes Made, Test Evidence, Known Limitations, and Reviewer Checklist. After the user confirms the description and branch name, create a feature branch (never commit or push on `main`), commit, push it, and open the pull request against `main` with `gh pr create --base main --head <branch>`.
 
 ## Gates
 

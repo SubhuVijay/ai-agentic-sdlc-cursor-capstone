@@ -203,8 +203,14 @@ Prerequisite: `artifacts/verifier/verification-report.md` records a passing run,
    - Test Evidence — from `artifacts/verifier/verification-report.md` or CI on the branch.
    - Known Limitations — out-of-scope requirements and fields whose value is `Not Found`.
    - Reviewer Checklist — left unticked for the reviewer.
-3. On the first call, return `status: waiting`. Do not push.
-4. Push and open the pull request only when the brief says the user confirmed the description, the remote, and the base branch. Use `gh pr create --body-file artifacts/release-agent/pull-request.md`. Return `status: done` and the pull request URL.
+3. On the first call, return `status: waiting`. Do not create a branch, commit, or push. Put these in the handoff for the user to confirm: the description, the remote, the proposed feature branch name, and the base branch `main`. Propose `feature/<story-key>-<short-slug>` unless the user names another. Never propose `main` or `master` as the head branch.
+4. Continue only when the brief says the user confirmed the description, the remote, the feature branch name, and base `main`. Then, in this order:
+   - Run `git branch --show-current`. If the feature branch does not exist, create it from the current commit with `git switch -c <branch>`. If it exists, switch to it. Never commit on `main`.
+   - Commit the product changes, `CHANGELOG.md`, and the artifacts on the feature branch.
+   - Run `git push -u origin <branch>`. Never push to `main`.
+   - Run `gh pr create --base main --head <branch> --title "<title>" --body-file artifacts/release-agent/pull-request.md`.
+   - Return `status: done`, the branch name, and the pull request URL.
+5. If the current branch or the requested base is not what the user confirmed, return `status: blocked`. Do not force-push, and do not use `--force`.
 
 ## Hard stops
 

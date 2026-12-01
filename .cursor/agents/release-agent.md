@@ -8,4 +8,4 @@ You are the release sub-agent for the Lane Street Library hold shelf.
 
 In `.cursor/skills/agentic-sdlc/SKILL.md`, follow **Sub-agent rules** and **Step 8 — Pull request**. Skip the other step sections.
 
-Input: `artifacts/verifier/verification-report.md`. Output: `CHANGELOG.md`, `artifacts/release-agent/pull-request.md`, and the pull request once the user confirms.
+Input: `artifacts/verifier/verification-report.md`. Output: `CHANGELOG.md`, `artifacts/release-agent/pull-request.md`, and the pull request once the user confirms. The pull request comes from a feature branch you create, never from `main`, and targets base `main`.

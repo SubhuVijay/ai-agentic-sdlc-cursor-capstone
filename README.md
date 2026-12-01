@@ -101,7 +101,7 @@ Project hooks load when this folder is a trusted Cursor workspace.
 | --- | --- |
 | `sessionStart` | Reports which SDLC artifacts exist under `artifacts/`, which gate is next, the active run file, and how the story is loaded |
 | `subagentStart` / `subagentStop` | Records each SDLC sub-agent's start, handoff, summary, time taken, and estimated tokens in the active `runs/` file. Never blocks a sub-agent |
-| `beforeShellExecution` | Asks before force-push, `git reset --hard`, and forced `git clean`; blocks commands that print `.env`, `config/jira.local.json`, or the environment |
+| `beforeShellExecution` | Asks before force-push, `git reset --hard`, and forced `git clean`; blocks pushes to `main`/`master`; blocks commands that print `.env`, `config/jira.local.json`, or the environment |
 | `beforeReadFile` | Blocks reads of `.env` (except `.env.example` and `.env.sample`), `config/jira.local.json`, keys, and credential files |
 
 Hooks call `python` and use the standard library only. If `python` is not on `PATH`, Cursor logs the failure and continues (fail-open) so a missing interpreter does not freeze the session.

@@ -14,11 +14,33 @@ class GuardShellTests(unittest.TestCase):
             "git status",
             "git push -u origin HEAD",
             "git push origin feature-flag",
+            "git push origin HEAD:feature/kan-3-long-waiting-holds",
             "git clean -n",
             "git reset HEAD",
         ):
             with self.subTest(command=command):
-                self.assertEqual(guard_shell.decide(command)["permission"], "allow")
+                decision = guard_shell.decide(command, branch_lookup=lambda: "feature/kan-3")
+                self.assertEqual(decision["permission"], "allow")
+
+    def test_push_to_main_is_denied(self):
+        for command in (
+            "git push origin main",
+            "git push -u origin main",
+            "git push origin HEAD:main",
+            "git push origin HEAD:refs/heads/main",
+            "git push origin master",
+        ):
+            with self.subTest(command=command):
+                decision = guard_shell.decide(command, branch_lookup=lambda: "feature/kan-3")
+                self.assertEqual(decision["permission"], "deny")
+
+    def test_push_of_current_branch_is_denied_only_on_main(self):
+        for command in ("git push", "git push -u origin HEAD", "git push origin"):
+            with self.subTest(command=command):
+                on_main = guard_shell.decide(command, branch_lookup=lambda: "main")
+                on_feature = guard_shell.decide(command, branch_lookup=lambda: "feature/kan-3")
+                self.assertEqual(on_main["permission"], "deny")
+                self.assertEqual(on_feature["permission"], "allow")
 
     def test_secret_reads_are_denied(self):
         for command in (

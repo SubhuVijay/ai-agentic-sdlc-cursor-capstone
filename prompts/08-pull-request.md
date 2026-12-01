@@ -14,4 +14,4 @@ Have it update `CHANGELOG.md` and write the pull request description to `artifac
 - Known Limitations — anything marked 'Not Found' or out of scope.
 - Reviewer Checklist — a tick-list the reviewer must complete before approving.
 
-Show me the description and wait for confirmation before the sub-agent pushes or opens the pull request.
+Show me the description and the proposed feature branch name (base branch `main`), and wait for confirmation. After I confirm, the sub-agent creates the feature branch, commits, pushes that branch, and opens the pull request against `main`. It must never commit or push on `main`.
