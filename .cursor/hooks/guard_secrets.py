@@ -3,7 +3,7 @@
 
 import json
 import sys
-from pathlib import Path
+from pathlib import PureWindowsPath
 
 ALLOWED_ENV_NAMES = {".env.example", ".env.sample"}
 KEY_NAMES = {"credentials.json", "jira.local.json", "id_rsa", "id_dsa", "id_ed25519", "id_ecdsa"}
@@ -13,7 +13,9 @@ ALLOW = {"permission": "allow"}
 
 
 def is_sensitive(file_path: str) -> bool:
-    path = Path(file_path)
+    # PureWindowsPath splits on both "\" and "/", so Windows and POSIX paths
+    # are judged the same way on any OS.
+    path = PureWindowsPath(file_path)
     name = path.name.lower()
     if name in ALLOWED_ENV_NAMES:
         return False
