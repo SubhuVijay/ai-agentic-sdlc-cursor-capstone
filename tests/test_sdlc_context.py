@@ -76,6 +76,37 @@ class GateReportTests(unittest.TestCase):
             report = sdlc_context.gate_report(root)
         self.assertIn(f"Run log: runs/{path.name} is active", report)
 
+    def test_codebase_facts_come_from_the_analyzer_with_routes(self):
+        report = sdlc_context.gate_report(ROOT)
+        self.assertIn("Codebase facts (deterministic analyzer, no LLM)", report)
+        self.assertIn("GET /api/holds", report)
+        self.assertIn("POST /api/holds/*/pickup", report)
+
+    def test_codebase_facts_say_not_found_for_an_empty_tree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            facts = sdlc_context.analyzer_status(Path(directory))
+        self.assertIn("0 files", facts)
+        self.assertIn("Routes in code: Not Found.", facts)
+
+    def test_analyzer_error_finding_is_shown_without_its_value(self):
+        token = "ATA" + "TT" + "3xFfGF0abcdefghij1234567890"
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "notes.md").write_text(f"token: {token}\n", encoding="utf-8")
+            facts = sdlc_context.analyzer_status(Path(directory))
+        self.assertIn("Analyzer error CA-SEC-1: notes.md:1.", facts)
+        self.assertNotIn(token, facts)
+
+    def test_missing_analyzer_does_not_break_the_session_context(self):
+        original = sdlc_context.ANALYZER_SCRIPT
+        sdlc_context.ANALYZER_SCRIPT = Path("does-not-exist.py")
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                report = sdlc_context.gate_report(Path(directory))
+        finally:
+            sdlc_context.ANALYZER_SCRIPT = original
+        self.assertIn("Codebase facts: Not Found", report)
+        self.assertIn("Next gate: Step 1 — Requirements", report)
+
     def test_cli_emits_additional_context(self):
         script = ROOT / ".cursor" / "hooks" / "sdlc_context.py"
         with tempfile.TemporaryDirectory() as directory:

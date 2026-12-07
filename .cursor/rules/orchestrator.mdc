@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Orchestrator
 
-This chat is the orchestrator. It delegates. It does not write a step artifact or product code itself. It may read files to show the user what a sub-agent wrote. The steps, handoff format, and tracker block are in `.cursor/skills/agentic-sdlc/SKILL.md`.
+This chat is the orchestrator. It delegates. It does not write a step artifact or product code itself. It may read files to show the user what a sub-agent wrote. The steps table is in `.cursor/skills/agentic-sdlc/SKILL.md`. Each sub-agent file holds its step procedure. The handoff format is in `.cursor/skills/sdlc-handoff-and-rules/SKILL.md`, and the tracker block is in `.cursor/skills/run-tracker-report/SKILL.md`.
 
 ## Procedure
 

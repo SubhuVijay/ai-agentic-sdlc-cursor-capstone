@@ -7,7 +7,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 AGENTS = ROOT / ".cursor" / "agents"
-SKILL = ROOT / ".cursor" / "skills" / "agentic-sdlc" / "SKILL.md"
+SKILLS = ROOT / ".cursor" / "skills"
+SKILL = SKILLS / "agentic-sdlc" / "SKILL.md"
+SKILL_DIRS = sorted(path.name for path in SKILLS.iterdir() if path.is_dir())
 HOOKS = ROOT / ".cursor" / "hooks.json"
 TRACKER = "run-tracker"
 
@@ -43,30 +45,51 @@ class AgentFileTests(unittest.TestCase):
         names = {path.stem for path in AGENTS.glob("*.md")}
         self.assertEqual(names, SDLC_AGENTS | {TRACKER})
 
-    def test_each_agent_points_at_the_single_skill(self):
+    def test_each_agent_names_only_skills_that_exist(self):
         for path in AGENTS.glob("*.md"):
             with self.subTest(agent=path.stem):
                 body = path.read_text(encoding="utf-8")
-                self.assertIn(".cursor/skills/agentic-sdlc/SKILL.md", body)
                 self.assertNotIn(".cursor/artifacts", body)
+                names = set(re.findall(r"`([a-z]+(?:-[a-z]+)+)`", body)) & set(SKILL_DIRS)
+                self.assertTrue(names, f"{path.stem} names no skill")
 
-    def test_each_sdlc_agent_names_its_step_section(self):
-        skill = SKILL.read_text(encoding="utf-8")
+    def test_each_sdlc_agent_holds_its_own_step_procedure(self):
         for agent, step in sdlc_run.AGENT_STEPS.items():
             with self.subTest(agent=agent):
                 body = (AGENTS / f"{agent}.md").read_text(encoding="utf-8")
-                heading = re.search(rf"\*\*(Step {step} — [^*]+)\*\*", body)
-                self.assertIsNotNone(heading, f"{agent} does not name its step section")
-                self.assertIn(f"## {heading.group(1)}", skill)
+                self.assertRegex(body, rf"(?m)^## Step {step} — \S")
+                self.assertIn("sdlc-handoff-and-rules", body)
+                self.assertIn("not-found-and-secrets", body)
 
-    def test_tracker_names_its_skill_section(self):
+    def test_tracker_follows_its_own_skill(self):
         body = (AGENTS / f"{TRACKER}.md").read_text(encoding="utf-8")
-        self.assertIn("**Run tracker**", body)
-        self.assertIn("## Run tracker", SKILL.read_text(encoding="utf-8"))
+        self.assertIn("run-tracker-report", body)
+        skill = (SKILLS / "run-tracker-report" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("python scripts/sdlc_run.py report", skill)
 
-    def test_skill_is_the_only_skill_file(self):
-        skills = list((ROOT / ".cursor" / "skills").rglob("*.md"))
-        self.assertEqual(skills, [SKILL])
+    def test_every_skill_folder_has_a_matching_skill_file(self):
+        self.assertEqual(
+            set(SKILL_DIRS),
+            {
+                "agentic-sdlc",
+                "sdlc-handoff-and-rules",
+                "not-found-and-secrets",
+                "artifact-writing",
+                "run-tracker-report",
+            },
+        )
+        for name in SKILL_DIRS:
+            with self.subTest(skill=name):
+                path = SKILLS / name / "SKILL.md"
+                self.assertEqual(frontmatter(path).get("name"), name)
+                self.assertTrue(frontmatter(path).get("description"))
+
+    def test_handoff_block_lives_in_one_skill_only(self):
+        for name in SKILL_DIRS:
+            body = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+            with self.subTest(skill=name):
+                has_block = "status: waiting | done | blocked" in body
+                self.assertEqual(has_block, name == "sdlc-handoff-and-rules")
 
 
 class OrchestratorRuleTests(unittest.TestCase):

@@ -32,17 +32,17 @@ Each sub-agent writes its markdown under `artifacts/<sub-agent>/` at the reposit
 | Exercise concept | Where it lives |
 | --- | --- |
 | Orchestrator | This chat, instructed by [AGENTS.md](AGENTS.md) and [.cursor/rules/orchestrator.mdc](.cursor/rules/orchestrator.mdc) |
-| Sub-agents | [.cursor/agents](.cursor/agents) — role and a pointer to its skill section only |
+| Sub-agents | [.cursor/agents](.cursor/agents) — each file holds its own step procedure and names the shared skills it uses |
 | Artifacts | `artifacts/<sub-agent>/` |
 | Run log | `runs/run-<YYYYMMDD-HHMMSS>.json`, written by [scripts/sdlc_run.py](scripts/sdlc_run.py) through the `subagentStart` / `subagentStop` hooks |
 | Tracker | [run-tracker](.cursor/agents/run-tracker.md) — read-only; after each handoff it shows that agent's summary, time taken, and tokens |
 | Instructions | [.cursor/rules](.cursor/rules) |
 | Prompts | [prompts](prompts) |
-| Skill | [.cursor/skills/agentic-sdlc/SKILL.md](.cursor/skills/agentic-sdlc/SKILL.md) — one procedure for every agent |
+| Skills | [.cursor/skills](.cursor/skills) — [agentic-sdlc](.cursor/skills/agentic-sdlc/SKILL.md) is the index. Shared procedures: `sdlc-handoff-and-rules`, `not-found-and-secrets`, `artifact-writing`, `run-tracker-report` |
 | Hooks | [.cursor/hooks.json](.cursor/hooks.json) |
 | Story loader | [scripts/load_user_story.py](scripts/load_user_story.py) and [config/jira.example.json](config/jira.example.json) |
 
-Open a new Agent chat and paste the prompt for the step you are on, or ask to run that step. That chat is the orchestrator. It delegates the step to the sub-agent in `.cursor/agents/`, shows you the handoff, and waits for approval before the next step. The `agentic-sdlc` skill is the procedure: each sub-agent reads the shared sub-agent rules and its own step section. Prompts only select the step.
+Open a new Agent chat and paste the prompt for the step you are on, or ask to run that step. That chat is the orchestrator. It delegates the step to the sub-agent in `.cursor/agents/`, shows you the handoff, and waits for approval before the next step. Each sub-agent file holds its own step procedure and loads the shared skills (handoff and rules, `Not Found` and secrets, artifact writing). The `agentic-sdlc` skill is the index. Prompts only select the step.
 
 ## Run log
 
@@ -64,6 +64,24 @@ The orchestrator delegates to the read-only `run-tracker` agent after each hando
 
 Time comes from Cursor's `duration_ms`. Cursor does not give hooks token counts, so tokens are estimated as the sub-agent transcript's characters divided by 4. The Cursor usage dashboard has the exact billed usage. `runs/` is listed in `.cursorindexingignore`, so run logs stay out of codebase search.
 
+## Deterministic codebase analyzer (no LLM)
+
+[scripts/codebase_analyzer.py](scripts/codebase_analyzer.py) reports the codebase's languages, lines, Python functions and complexity, HTTP routes, tests, third-party imports, secret-like literals, and SDLC gate files. It uses only the standard library, `ast`, and fixed regular expressions. It makes no LLM or network call, so the same tree gives the same report and fingerprint. Files that hold credentials are listed and never opened.
+
+```bash
+python scripts/codebase_analyzer.py                       # text report
+python scripts/codebase_analyzer.py --format json         # machine-readable, with fingerprint
+python scripts/codebase_analyzer.py --check               # exit 1 on an error finding
+python scripts/codebase_analyzer.py --prove-no-llm        # offline and determinism evidence
+```
+
+It runs in the SDLC flow in two places, both without a model:
+
+- **`sessionStart` hook.** [.cursor/hooks/sdlc_context.py](.cursor/hooks/sdlc_context.py) calls `analyze()` and adds a few lines to the session context: file, function, and test counts, the routes read from the code, finding counts, and any error finding by file and line. The orchestrator and every sub-agent start from those facts. If the analyzer fails, the context says `Not Found` and the session continues.
+- **CI.** [.github/workflows/ci.yml](.github/workflows/ci.yml) runs `--check` (fails the build on an error finding) and `--prove-no-llm`.
+
+The step-by-step demo is [docs/demo-checklist.md](docs/demo-checklist.md).
+
 ## Layout
 
 ```text
@@ -72,12 +90,14 @@ docs/user-story.md        Incoming story (Step 1 input), written by the loader
 config/jira.example.json  Story source template (Jira, Confluence, Word, or file)
 scripts/load_user_story.py Loads that source into docs/user-story.md
 scripts/sdlc_run.py       Run log: hook entry point and start/approve/close/report CLI
+scripts/codebase_analyzer.py Deterministic analyzer: no LLM, no network
+docs/demo-checklist.md    Demo script for the analyzer
 prompts/                  One prompt per SDLC step
 artifacts/                Markdown each sub-agent writes, one folder per sub-agent
 runs/                     One state-and-events JSON file per flow run
-.cursor/agents/           Sub-agents: role and a pointer to their skill section
+.cursor/agents/           Sub-agents: role, step procedure, and the shared skills they use
 .cursor/rules/            Persistent instructions
-.cursor/skills/           One SKILL.md with every step procedure and the handoff format
+.cursor/skills/           Index skill plus shared skills: handoff and rules, Not Found and secrets, artifact writing, run tracker
 .cursor/hooks.json        Session context, run log, shell guard, secret-file guard
 src/holdshelf/            Sample app: list holds and mark them picked up
 tests/                    Hook, run-log, story-loader, and hold-shelf tests
@@ -99,7 +119,7 @@ Project hooks load when this folder is a trusted Cursor workspace.
 
 | Hook | Behavior |
 | --- | --- |
-| `sessionStart` | Reports which SDLC artifacts exist under `artifacts/`, which gate is next, the active run file, and how the story is loaded |
+| `sessionStart` | Reports which SDLC artifacts exist under `artifacts/`, which gate is next, the active run file, how the story is loaded, and the deterministic codebase facts from `scripts/codebase_analyzer.py` |
 | `subagentStart` / `subagentStop` | Records each SDLC sub-agent's start, handoff, summary, time taken, and estimated tokens in the active `runs/` file. Never blocks a sub-agent |
 | `beforeShellExecution` | Asks before force-push, `git reset --hard`, and forced `git clean`; blocks pushes to `main`/`master`; blocks commands that print `.env`, `config/jira.local.json`, or the environment |
 | `beforeReadFile` | Blocks reads of `.env` (except `.env.example` and `.env.sample`), `config/jira.local.json`, keys, and credential files |

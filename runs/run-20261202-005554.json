@@ -1,0 +1,182 @@
+{
+  "run_id": "run-20261202-005554",
+  "state": {
+    "status": "active",
+    "story": "Not Found",
+    "started_at": "2026-12-02T00:55:54+05:30",
+    "ended_at": null,
+    "current_step": null,
+    "active_agent": null,
+    "token_method": "estimated: sub-agent transcript characters / 4",
+    "agents": {
+      "requirements-agent": {
+        "step": 1,
+        "invocations": 0,
+        "status": "Not Found",
+        "artifact": "Not Found",
+        "summary": "Not Found",
+        "duration_ms": 0,
+        "tokens_estimated": "Not Found",
+        "transcript_tokens": {},
+        "message_count": 0,
+        "tool_call_count": 0,
+        "approved": true
+      },
+      "architect": {
+        "step": 2,
+        "invocations": 0,
+        "status": "Not Found",
+        "artifact": "Not Found",
+        "summary": "Not Found",
+        "duration_ms": 0,
+        "tokens_estimated": "Not Found",
+        "transcript_tokens": {},
+        "message_count": 0,
+        "tool_call_count": 0,
+        "approved": true
+      },
+      "design-reviewer": {
+        "step": 3,
+        "invocations": 0,
+        "status": "Not Found",
+        "artifact": "Not Found",
+        "summary": "Not Found",
+        "duration_ms": 0,
+        "tokens_estimated": "Not Found",
+        "transcript_tokens": {},
+        "message_count": 0,
+        "tool_call_count": 0,
+        "approved": true
+      },
+      "planner": {
+        "step": 4,
+        "invocations": 0,
+        "status": "Not Found",
+        "artifact": "Not Found",
+        "summary": "Not Found",
+        "duration_ms": 0,
+        "tokens_estimated": "Not Found",
+        "transcript_tokens": {},
+        "message_count": 0,
+        "tool_call_count": 0,
+        "approved": true
+      },
+      "implementer": {
+        "step": 5,
+        "invocations": 0,
+        "status": "Not Found",
+        "artifact": "Not Found",
+        "summary": "Not Found",
+        "duration_ms": 0,
+        "tokens_estimated": "Not Found",
+        "transcript_tokens": {},
+        "message_count": 0,
+        "tool_call_count": 0,
+        "approved": true
+      },
+      "code-reviewer": {
+        "step": 6,
+        "invocations": 0,
+        "status": "Not Found",
+        "artifact": "Not Found",
+        "summary": "Not Found",
+        "duration_ms": 0,
+        "tokens_estimated": "Not Found",
+        "transcript_tokens": {},
+        "message_count": 0,
+        "tool_call_count": 0,
+        "approved": true
+      },
+      "verifier": {
+        "step": 7,
+        "invocations": 0,
+        "status": "Not Found",
+        "artifact": "Not Found",
+        "summary": "Not Found",
+        "duration_ms": 0,
+        "tokens_estimated": "Not Found",
+        "transcript_tokens": {},
+        "message_count": 0,
+        "tool_call_count": 0,
+        "approved": true
+      }
+    }
+  },
+  "events": [
+    {
+      "at": "2026-12-02T00:55:54+05:30",
+      "event": "run_started",
+      "story": "Not Found"
+    },
+    {
+      "at": "2026-12-02T00:55:54+05:30",
+      "event": "step_approved",
+      "step": 1,
+      "agent": "requirements-agent",
+      "note": "Not Found"
+    },
+    {
+      "at": "2026-12-02T01:04:00+05:30",
+      "event": "step_approved",
+      "step": 2,
+      "agent": "architect",
+      "note": "Not Found"
+    },
+    {
+      "at": "2026-12-02T01:11:32+05:30",
+      "event": "step_approved",
+      "step": 3,
+      "agent": "design-reviewer",
+      "note": "Not Found"
+    },
+    {
+      "at": "2026-12-02T01:13:51+05:30",
+      "event": "step_approved",
+      "step": 4,
+      "agent": "planner",
+      "note": "Not Found"
+    },
+    {
+      "at": "2026-12-02T01:15:10+05:30",
+      "event": "step_approved",
+      "step": 5,
+      "agent": "implementer",
+      "note": "Not Found"
+    },
+    {
+      "at": "2026-12-02T01:16:41+05:30",
+      "event": "step_approved",
+      "step": 5,
+      "agent": "implementer",
+      "note": "Not Found"
+    },
+    {
+      "at": "2026-12-02T01:19:46+05:30",
+      "event": "step_approved",
+      "step": 5,
+      "agent": "implementer",
+      "note": "Not Found"
+    },
+    {
+      "at": "2026-12-02T01:21:56+05:30",
+      "event": "step_approved",
+      "step": 5,
+      "agent": "implementer",
+      "note": "Not Found"
+    },
+    {
+      "at": "2026-12-02T01:26:39+05:30",
+      "event": "step_approved",
+      "step": 6,
+      "agent": "code-reviewer",
+      "note": "Not Found"
+    },
+    {
+      "at": "2026-12-02T01:40:03+05:30",
+      "event": "step_approved",
+      "step": 7,
+      "agent": "verifier",
+      "note": "Not Found"
+    }
+  ]
+}

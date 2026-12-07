@@ -40,7 +40,7 @@ The orchestrator sends one brief, reads the handoff, shows it to the user, and w
 | 8 Pull request | `release-agent` | `artifacts/release-agent/` |
 | Tracking (after each step) | `run-tracker` | none — read-only, reports from `runs/` |
 
-The orchestrator procedure is in `.cursor/rules/orchestrator.mdc`. The step procedures, handoff format, run log, and tracker block are in `.cursor/skills/agentic-sdlc/SKILL.md`. Each file in `.cursor/agents/` only names its role and its section of that skill.
+The orchestrator procedure is in `.cursor/rules/orchestrator.mdc`. The index, run log, and story input are in `.cursor/skills/agentic-sdlc/SKILL.md`. Each file in `.cursor/agents/` holds its own step procedure. The shared procedures are skills in `.cursor/skills/`: `sdlc-handoff-and-rules` (handoff block and sub-agent rules), `not-found-and-secrets`, `artifact-writing`, and `run-tracker-report` (tracker block).
 
 ## Run log
 
